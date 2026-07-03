@@ -10,10 +10,9 @@ const bookingSchema = new mongoose.Schema(
 
     service: {
       type: String,
-      required: true,
+      default: "General Request",
     },
-
-    fullName: {
+    customerName: {
       type: String,
       required: true,
     },

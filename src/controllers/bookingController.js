@@ -3,21 +3,15 @@ import bookingModel from "../models/bookingModel.js";
 export const createBooking = async (req, res) => {
   try {
     const {
-      fullName,
-      service,
+      customerName,
+      serviceType,
       deviceType,
       phoneNumber,
       issueDescription,
       imageUrl,
     } = req.body;
 
-    if (
-      !fullName ||
-      !service ||
-      !deviceType ||
-      !phoneNumber ||
-      !issueDescription
-    ) {
+    if (!customerName || !deviceType || !phoneNumber || !issueDescription) {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
@@ -26,13 +20,14 @@ export const createBooking = async (req, res) => {
 
     const booking = await bookingModel.create({
       user: req.user._id,
-      fullName,
-      service,
+      customerName,
+      serviceType,
       deviceType,
       phoneNumber,
       issueDescription,
       imageUrl,
     });
+    console.log(booking);
 
     res.status(201).json({
       success: true,

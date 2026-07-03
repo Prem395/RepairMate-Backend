@@ -10,7 +10,7 @@ import { adminMiddleWare } from "../middleware/adminMiddleWare.js";
 
 const bookingRouter = express.Router();
 
-bookingRouter.post("/bookings", authMiddleWare, createBooking);
+bookingRouter.post("/createbooking", authMiddleWare, createBooking);
 bookingRouter.get("/bookings/my", authMiddleWare, getMyBookings);
 
 bookingRouter.get("/bookings", authMiddleWare, adminMiddleWare, getAllBooking);
