@@ -6,4 +6,4 @@ const connectDB = async () => {
   console.log("MongoDB is connected");
 };
 
-export default connectDB;
+export default connectDB ;

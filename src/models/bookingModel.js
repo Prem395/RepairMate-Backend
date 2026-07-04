@@ -8,7 +8,7 @@ const bookingSchema = new mongoose.Schema(
       required: true,
     },
 
-    service: {
+    serviceType: {
       type: String,
       default: "General Request",
     },
@@ -39,7 +39,7 @@ const bookingSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Pending", "Confirmed", "In Progress", "Completed"],
+      enum: ["Pending", "Confirmed", "In Progress", "Completed", "Cancelled"],
       default: "Pending",
     },
   },
