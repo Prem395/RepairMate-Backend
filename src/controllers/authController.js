@@ -29,7 +29,7 @@ export const signUp = async (req, res) => {
 
     if (existingUser) {
       return res.status(409).json({
-        message: "user is already exists",
+        message: "Email is already registered",
       });
     }
 

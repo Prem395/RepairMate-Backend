@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { uploadToCloudinary } from "../config/cloudinary.js";
 import bookingModel from "../models/bookingModel.js";
 
@@ -198,6 +199,23 @@ export const getBookingById = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+export const deleteBooking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const booking = await bookingModel.findByIdAndDelete(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Booking deleted successfully",
+      booking,
+    });
+  } catch (error) {
     res.status(500).json({
       message: error.message,
     });

@@ -6,6 +6,7 @@ import {
   getMyBookings,
   updateBookingStatus,
   getBookingById,
+  deleteBooking,
 } from "../controllers/bookingController.js";
 import { authMiddleWare } from "../middleware/authMiddleWare.js";
 import { adminMiddleWare } from "../middleware/adminMiddleWare.js";
@@ -21,15 +22,32 @@ bookingRouter.post(
 );
 
 bookingRouter.get("/bookings/my", authMiddleWare, getMyBookings);
+bookingRouter.get("/bookings/:id", authMiddleWare, getBookingById);
+bookingRouter.delete("/bookings/:id", authMiddleWare, cancelBooking);
 
-bookingRouter.get("/bookings", authMiddleWare, adminMiddleWare, getAllBooking);
+bookingRouter.get(
+  "/admin/bookings",
+  authMiddleWare,
+  adminMiddleWare,
+  getAllBooking,
+);
 bookingRouter.patch(
-  "/bookings/:id",
+  "/admin/bookings/:id",
   authMiddleWare,
   adminMiddleWare,
   updateBookingStatus,
 );
-bookingRouter.patch("/bookings/:id/cancel", authMiddleWare, cancelBooking);
-bookingRouter.get("/bookings/:id", authMiddleWare, getBookingById);
+bookingRouter.patch(
+  "/admin/bookings/:id/cancel",
+  authMiddleWare,
+  cancelBooking,
+);
+
+bookingRouter.delete(
+  "/admin/bookings/:id",
+  authMiddleWare,
+  adminMiddleWare,
+  deleteBooking,
+);
 
 export default bookingRouter;
