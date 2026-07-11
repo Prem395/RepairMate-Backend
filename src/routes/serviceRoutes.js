@@ -6,13 +6,30 @@ import {
   getServiceById,
   updateService,
 } from "../controllers/serviceController.js";
+import { adminMiddleWare } from "../middleware/adminMiddleWare.js";
+import { authMiddleWare } from "../middleware/authMiddleWare.js";
 
 const serviceRouter = express.Router();
 
 serviceRouter.get("/services", getAllServices);
-serviceRouter.post("/services", createService);
+serviceRouter.post(
+  "/create-service",
+  authMiddleWare,
+  adminMiddleWare,
+  createService,
+);
 serviceRouter.get("/services/:id", getServiceById);
-serviceRouter.patch("/services/:id", updateService);
-serviceRouter.delete("/services/:id", deleteService);
+serviceRouter.patch(
+  "/services/:id",
+  authMiddleWare,
+  adminMiddleWare,
+  updateService,
+);
+serviceRouter.delete(
+  "/services/:id",
+  authMiddleWare,
+  adminMiddleWare,
+  deleteService,
+);
 
 export default serviceRouter;

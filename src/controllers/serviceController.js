@@ -3,7 +3,26 @@ import mongoose from "mongoose";
 
 export const createService = async (req, res) => {
   try {
-    const service = await Service.create(req.body);
+    const {
+      title,
+      icon,
+      description,
+      price,
+      serviceTime,
+      included,
+      issues,
+    } = req.body;
+    const slug = title.toLowerCase().replace(/\s+/g, "-");
+    const service = await Service.create({
+      title,
+      slug,
+      icon,
+      description,
+      price,
+      serviceTime,
+      included,
+      issues,
+    });
     res.status(201).json({
       message: "Services Create Sucessfully",
       service,
