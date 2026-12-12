@@ -1,26 +1,58 @@
 import servicesModel from "../models/serviceModel.js";
 import mongoose from "mongoose";
 
+const generateSlug = (title) =>
+  title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 export const createService = async (req, res) => {
   try {
     const { title, icon, description, price, serviceTime, included, issues } =
-      req.body;
-    const slug = title.toLowerCase().replace(/\s+/g, "-");
+      req.body || {};
+
+    const slug = generateSlug(title);
+    if (!slug) {
+      return res.status(400).json({
+        message: "Service title must contain alphanumeric characters",
+      });
+    }
+
+    const existingService = await servicesModel.findOne({ slug });
+    if (existingService) {
+      return res.status(409).json({
+        message: "Service with this title already exists",
+      });
+    }
+
     const service = await servicesModel.create({
-      title,
+      title: title.trim(),
       slug,
-      icon,
-      description,
-      price,
-      serviceTime,
-      included,
-      issues,
+      icon: icon.trim(),
+      description: description.trim(),
+      price: Number(price),
+      serviceTime: serviceTime.trim(),
+      included: Array.isArray(included) ? included : [],
+      issues: Array.isArray(issues) ? issues : [],
     });
+
     res.status(201).json({
       message: "Services Create Sucessfully",
       service,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Service with this title already exists",
+      });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
     res.status(500).json({
       message: error.message,
     });
@@ -75,7 +107,38 @@ export const updateService = async (req, res) => {
         message: "Invalid Service ID",
       });
     }
-    const service = await servicesModel.findByIdAndUpdate(serviceId, req.body, {
+
+    const { title, icon, description, price, serviceTime, included, issues } =
+      req.body || {};
+
+    const updates = {};
+    if (title !== undefined) {
+      const slug = generateSlug(title);
+      if (!slug) {
+        return res.status(400).json({
+          message: "Service title must contain alphanumeric characters",
+        });
+      }
+      const duplicate = await servicesModel.findOne({
+        slug,
+        _id: { $ne: serviceId },
+      });
+      if (duplicate) {
+        return res.status(409).json({
+          message: "Service with this title already exists",
+        });
+      }
+      updates.title = title.trim();
+      updates.slug = slug;
+    }
+    if (icon !== undefined) updates.icon = icon.trim();
+    if (description !== undefined) updates.description = description.trim();
+    if (price !== undefined) updates.price = Number(price);
+    if (serviceTime !== undefined) updates.serviceTime = serviceTime.trim();
+    if (included !== undefined) updates.included = included;
+    if (issues !== undefined) updates.issues = issues;
+
+    const service = await servicesModel.findByIdAndUpdate(serviceId, updates, {
       new: true,
       runValidators: true,
     });
@@ -88,6 +151,16 @@ export const updateService = async (req, res) => {
 
     res.status(200).json(service);
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Service with this title already exists",
+      });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
     res.status(500).json({
       message: error.message,
     });

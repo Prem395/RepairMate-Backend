@@ -10,32 +10,51 @@ export const createBooking = async (req, res) => {
       deviceType,
       phoneNumber,
       issueDescription,
-    } = req.body;
+    } = req.body || {};
 
-    let imageUrl = "";
-    console.log("file is aagyi", req.file);
-    if (req.file) {
-      const result = await uploadToCloudinary(req.file.buffer);
-      imageUrl = result.secure_url;
-    }
+    const trimmedCustomerName =
+      typeof customerName === "string" ? customerName.trim() : "";
+    const trimmedDeviceType =
+      typeof deviceType === "string" ? deviceType.trim() : "";
+    const trimmedPhoneNumber =
+      typeof phoneNumber === "string" ? phoneNumber.trim() : "";
+    const trimmedIssueDescription =
+      typeof issueDescription === "string" ? issueDescription.trim() : "";
+    const trimmedServiceType =
+      typeof serviceType === "string" ? serviceType.trim() : "";
 
-    if (!customerName || !deviceType || !phoneNumber || !issueDescription) {
+    if (
+      !trimmedCustomerName ||
+      !trimmedDeviceType ||
+      !trimmedPhoneNumber ||
+      !trimmedIssueDescription
+    ) {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
       });
     }
 
-    const booking = await bookingModel.create({
+    let imageUrl = "";
+    if (req.file) {
+      const result = await uploadToCloudinary(req.file.buffer);
+      imageUrl = result.secure_url;
+    }
+
+    const bookingData = {
       user: req.user._id,
-      customerName,
-      serviceType,
-      deviceType,
-      phoneNumber,
-      issueDescription,
+      customerName: trimmedCustomerName,
+      deviceType: trimmedDeviceType,
+      phoneNumber: trimmedPhoneNumber,
+      issueDescription: trimmedIssueDescription,
       imageUrl,
-    });
-    console.log(booking);
+    };
+
+    if (trimmedServiceType) {
+      bookingData.serviceType = trimmedServiceType;
+    }
+
+    const booking = await bookingModel.create(bookingData);
 
     res.status(201).json({
       success: true,
@@ -54,7 +73,9 @@ export const createBooking = async (req, res) => {
 
 export const getMyBookings = async (req, res) => {
   try {
-    const booking = await bookingModel.find({ user: req.user._id });
+    const booking = await bookingModel
+      .find({ user: req.user._id })
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -71,7 +92,8 @@ export const getAllBooking = async (req, res) => {
   try {
     const bookings = await bookingModel
       .find()
-      .populate("user", "firstName lastName email");
+      .populate("user", "firstName lastName email")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -87,7 +109,7 @@ export const getAllBooking = async (req, res) => {
 export const updateBookingStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -95,7 +117,13 @@ export const updateBookingStatus = async (req, res) => {
       });
     }
 
-    const validStatuses = ["Pending", "Confirmed", "In Progress", "Completed"];
+    const validStatuses = [
+      "Pending",
+      "Confirmed",
+      "In Progress",
+      "Completed",
+      "Cancelled",
+    ];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
         message: "Invalid status value",
@@ -129,6 +157,14 @@ export const updateBookingStatus = async (req, res) => {
 export const cancelBooking = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Booking ID",
+      });
+    }
+
     const booking = await bookingModel.findById(id);
 
     if (!booking) {
@@ -138,7 +174,10 @@ export const cancelBooking = async (req, res) => {
       });
     }
 
-    if (booking.user.toString() !== req.user._id.toString()) {
+    const isOwner = booking.user.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === "admin";
+
+    if (!isOwner && !isAdmin) {
       return res.status(403).json({
         success: false,
         message: "You are not authorized to cancel this booking",
@@ -158,6 +197,7 @@ export const cancelBooking = async (req, res) => {
         message: "Only Pending or Confirmed bookings can be cancelled",
       });
     }
+
     const updatedBooking = await bookingModel.findByIdAndUpdate(
       id,
       { status: "Cancelled" },
@@ -170,7 +210,6 @@ export const cancelBooking = async (req, res) => {
       booking: updatedBooking,
     });
   } catch (error) {
-    console.log(error);
     res.status(500).json({
       message: error.message,
     });
@@ -179,12 +218,18 @@ export const cancelBooking = async (req, res) => {
 
 export const getBookingById = async (req, res) => {
   try {
-    const id = req.params.id;
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Booking ID",
+      });
+    }
+
     const booking = await bookingModel
       .findById(id)
       .populate("user", "firstName lastName email");
-
-    console.log(booking);
 
     if (!booking) {
       return res.status(404).json({
@@ -193,12 +238,23 @@ export const getBookingById = async (req, res) => {
       });
     }
 
+    const bookingOwnerId =
+      booking.user?._id?.toString() || booking.user?.toString();
+    const isOwner = bookingOwnerId === req.user._id.toString();
+    const isAdmin = req.user.role === "admin";
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to view this booking",
+      });
+    }
+
     res.status(200).json({
       success: true,
       booking,
     });
   } catch (error) {
-    console.log(error);
     res.status(500).json({
       message: error.message,
     });
@@ -208,7 +264,22 @@ export const getBookingById = async (req, res) => {
 export const deleteBooking = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Booking ID",
+      });
+    }
+
     const booking = await bookingModel.findByIdAndDelete(id);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found",
+      });
+    }
 
     res.status(200).json({
       success: true,

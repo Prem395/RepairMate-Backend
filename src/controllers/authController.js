@@ -2,11 +2,39 @@ import jwt from "jsonwebtoken";
 import userModel from "../models/userModel.js";
 import bcrypt from "bcryptjs";
 
+const getCookieOptions = (req) => {
+  const isHttps =
+    req.secure ||
+    req.headers["x-forwarded-proto"] === "https" ||
+    process.env.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: isHttps ? "none" : "lax",
+  };
+};
+
 export const signUp = async (req, res) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
+    const { firstName, lastName, email, password } = req.body || {};
 
-    if (!firstName || !lastName || !email || !password) {
+    if (
+      typeof firstName !== "string" ||
+      typeof lastName !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
+      return res.status(400).json({
+        message: "All fields are required",
+      });
+    }
+
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!trimmedFirstName || !trimmedLastName || !normalizedEmail || !password) {
       return res.status(400).json({
         message: "All fields are required",
       });
@@ -20,12 +48,13 @@ export const signUp = async (req, res) => {
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(normalizedEmail)) {
       return res.status(400).json({
         message: "Invalid email",
       });
     }
-    const existingUser = await userModel.findOne({ email });
+
+    const existingUser = await userModel.findOne({ email: normalizedEmail });
 
     if (existingUser) {
       return res.status(409).json({
@@ -36,9 +65,9 @@ export const signUp = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await userModel.create({
-      firstName,
-      lastName,
-      email,
+      firstName: trimmedFirstName,
+      lastName: trimmedLastName,
+      email: normalizedEmail,
       password: hashedPassword,
     });
 
@@ -54,6 +83,11 @@ export const signUp = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Email is already registered",
+      });
+    }
     res.status(500).json({
       message: error.message,
     });
@@ -62,8 +96,23 @@ export const signUp = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const existUser = await userModel.findOne({ email });
+    const { email, password } = req.body || {};
+
+    if (typeof email !== "string" || typeof password !== "string") {
+      return res.status(400).json({
+        message: "Email and password are required",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !password) {
+      return res.status(400).json({
+        message: "Email and password are required",
+      });
+    }
+
+    const existUser = await userModel.findOne({ email: normalizedEmail });
     if (!existUser) {
       return res.status(401).json({
         message: "Invalid email or password",
@@ -75,6 +124,12 @@ export const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         message: "Invalid email or password",
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        message: "Server authentication configuration error",
       });
     }
 
@@ -90,9 +145,7 @@ export const login = async (req, res) => {
     );
 
     res.cookie("token", token, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      ...getCookieOptions(req),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -134,7 +187,7 @@ export const getMe = async (req, res) => {
 };
 
 export const logout = (req, res) => {
-  res.clearCookie("token", { httpOnly: true, secure: true, sameSite: "none" });
+  res.clearCookie("token", getCookieOptions(req));
 
   res.status(200).json({
     success: true,

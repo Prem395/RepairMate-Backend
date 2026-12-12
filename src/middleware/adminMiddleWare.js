@@ -1,7 +1,12 @@
 export const adminMiddleWare = (req, res, next) => {
   try {
-    const role = req.user.role;
-    if (role !== "admin") {
+    if (!req.user) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    if (req.user.role !== "admin") {
       return res.status(403).json({
         message: "Access Denied",
       });

@@ -40,6 +40,7 @@ bookingRouter.patch(
 bookingRouter.patch(
   "/admin/bookings/:id/cancel",
   authMiddleWare,
+  adminMiddleWare,
   cancelBooking,
 );
 
