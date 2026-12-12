@@ -5,6 +5,7 @@ import serviceRouter from "./routes/serviceRoutes.js";
 import authRouter from "./routes/authRoutes.js";
 import cookieParser from "cookie-parser";
 import bookingRouter from "./routes/bookingRoutes.js";
+import connectDB from "./config/db.js";
 
 const app = express();
 
@@ -18,6 +19,27 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
+
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "RepairMate API is running",
+  });
+});
+
+// Ensure MongoDB is connected in serverless environments (e.g. Vercel) where src/index.js is not executed
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("Database connection failed:", error.message);
+    res.status(503).json({
+      success: false,
+      message: "Database connection failed. Please try again shortly.",
+    });
+  }
+});
 
 app.use("/api", serviceRouter);
 app.use("/auth", authRouter);
