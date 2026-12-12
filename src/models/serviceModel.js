@@ -42,6 +42,6 @@ const serviceSchema = new mongoose.Schema(
   },
 );
 
-const Service = mongoose.model("Service", serviceSchema);
+const servicesModel = mongoose.model("services", serviceSchema);
 
-export default Service;
+export default servicesModel;

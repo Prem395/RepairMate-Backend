@@ -1,19 +1,12 @@
-import Service from "../models/serviceModel.js";
+import servicesModel from "../models/serviceModel.js";
 import mongoose from "mongoose";
 
 export const createService = async (req, res) => {
   try {
-    const {
-      title,
-      icon,
-      description,
-      price,
-      serviceTime,
-      included,
-      issues,
-    } = req.body;
+    const { title, icon, description, price, serviceTime, included, issues } =
+      req.body;
     const slug = title.toLowerCase().replace(/\s+/g, "-");
-    const service = await Service.create({
+    const service = await servicesModel.create({
       title,
       slug,
       icon,
@@ -36,7 +29,7 @@ export const createService = async (req, res) => {
 
 export const getAllServices = async (req, res) => {
   try {
-    const services = await Service.find();
+    const services = await servicesModel.find();
     res.status(200).json({
       message: "services loaded sucessfully",
       services,
@@ -57,7 +50,7 @@ export const getServiceById = async (req, res) => {
         message: "Invalid Service ID",
       });
     }
-    const service = await Service.findById(serviceId);
+    const service = await servicesModel.findById(serviceId);
 
     if (!service) {
       return res.status(404).json({
@@ -82,7 +75,7 @@ export const updateService = async (req, res) => {
         message: "Invalid Service ID",
       });
     }
-    const service = await Service.findByIdAndUpdate(serviceId, req.body, {
+    const service = await servicesModel.findByIdAndUpdate(serviceId, req.body, {
       new: true,
       runValidators: true,
     });
@@ -110,7 +103,7 @@ export const deleteService = async (req, res) => {
         message: "Invalid Service ID",
       });
     }
-    const service = await Service.findByIdAndDelete(serviceId);
+    const service = await servicesModel.findByIdAndDelete(serviceId);
     if (!service) {
       return res.status(404).json({
         message: "service not found for deleting",
